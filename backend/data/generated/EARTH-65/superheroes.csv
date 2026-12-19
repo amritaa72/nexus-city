@@ -1,0 +1,3 @@
+hero_id,hero_name,universe_id,latitude,longitude,capabilities,max_speed_kmh,availability,deployment_range_km,active_assignment_id,operational_restrictions
+65-H1,Gwen Stacy (Spider-Woman),EARTH-65,40.681671,-73.999064,URBAN_RESCUE|COMBAT|CROWD_CONTROL,70,AVAILABLE,6.0,,Only enhanced responder on Earth-65
+65-H2,Capt. George Stacy (NYPD),EARTH-65,40.688471,-73.97805,CROWD_CONTROL,50,AVAILABLE,6.0,,Non-powered police commander

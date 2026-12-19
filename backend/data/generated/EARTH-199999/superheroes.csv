@@ -1,0 +1,6 @@
+hero_id,hero_name,universe_id,latitude,longitude,capabilities,max_speed_kmh,availability,deployment_range_km,active_assignment_id,operational_restrictions
+199999-H1,Steve Rogers (Captain America),EARTH-199999,40.684995,-73.990603,CROWD_CONTROL|URBAN_RESCUE|COMBAT,60,AVAILABLE,6.0,,Field commander for civilian evacuation
+199999-H2,Tony Stark (Iron Man),EARTH-199999,40.684821,-73.981931,AERIAL|POWER_RESTORE|COMBAT,400,AVAILABLE,6.0,,
+199999-H3,Bruce Banner (Hulk),EARTH-199999,40.683133,-73.971351,HEAVY_RESCUE|COMBAT,80,AVAILABLE,6.0,,Keep away from shelters while active
+199999-H4,Stephen Strange (Doctor Strange),EARTH-199999,40.673854,-73.993089,DIMENSIONAL|COMBAT,1000,AVAILABLE,6.0,,Sling Ring portals; may cross universes
+199999-H5,Natasha Romanoff (Black Widow),EARTH-199999,40.663811,-73.994757,CROWD_CONTROL|URBAN_RESCUE,60,AVAILABLE,6.0,,

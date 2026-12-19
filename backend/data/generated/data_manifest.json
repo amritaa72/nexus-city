@@ -1,0 +1,76 @@
+{
+  "dataset_version": "1.0.0",
+  "generation_seed": 42,
+  "generated_at": "2026-12-19T09:14:08+00:00",
+  "crs": {
+    "storage": "EPSG:4326",
+    "analysis": "EPSG:32618"
+  },
+  "source_attribution": "Fully synthetic procedural city (no real facilities or people). Marvel names are fan references, not official data.",
+  "universes": {
+    "EARTH-1610": {
+      "seed": 42,
+      "roads": 769,
+      "districts": 6,
+      "population_cells": 298,
+      "facilities": 45,
+      "inventory_rows": 164,
+      "heroes": 4,
+      "population": 127107,
+      "bounds_lonlat": [
+        -74.007446,
+        40.654789,
+        -73.962212,
+        40.688443
+      ]
+    },
+    "EARTH-199999": {
+      "seed": 7,
+      "roads": 769,
+      "districts": 6,
+      "population_cells": 301,
+      "facilities": 45,
+      "inventory_rows": 164,
+      "heroes": 5,
+      "population": 100794,
+      "bounds_lonlat": [
+        -74.007446,
+        40.654789,
+        -73.962212,
+        40.688443
+      ]
+    },
+    "EARTH-838": {
+      "seed": 838,
+      "roads": 769,
+      "districts": 6,
+      "population_cells": 302,
+      "facilities": 45,
+      "inventory_rows": 164,
+      "heroes": 4,
+      "population": 102804,
+      "bounds_lonlat": [
+        -74.007446,
+        40.654789,
+        -73.962212,
+        40.688443
+      ]
+    },
+    "EARTH-65": {
+      "seed": 65,
+      "roads": 769,
+      "districts": 6,
+      "population_cells": 298,
+      "facilities": 45,
+      "inventory_rows": 164,
+      "heroes": 2,
+      "population": 110991,
+      "bounds_lonlat": [
+        -74.007446,
+        40.654789,
+        -73.962212,
+        40.688443
+      ]
+    }
+  }
+}

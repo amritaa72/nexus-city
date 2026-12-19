@@ -1,0 +1,5 @@
+hero_id,hero_name,universe_id,latitude,longitude,capabilities,max_speed_kmh,availability,deployment_range_km,active_assignment_id,operational_restrictions
+838-H1,Captain Carter (Peggy Carter),EARTH-838,40.683632,-73.994395,CROWD_CONTROL|COMBAT|URBAN_RESCUE,60,AVAILABLE,6.0,,Illuminati member
+838-H2,Maria Rambeau (Captain Marvel),EARTH-838,40.680339,-73.979706,AERIAL|COMBAT|POWER_RESTORE,500,AVAILABLE,6.0,,Illuminati member
+838-H3,Reed Richards (Mister Fantastic),EARTH-838,40.673134,-73.965317,DIMENSIONAL|URBAN_RESCUE,60,AVAILABLE,6.0,,Illuminati member
+838-H4,Black Bolt,EARTH-838,40.673298,-73.980165,HEAVY_RESCUE|COMBAT,80,AVAILABLE,6.0,,Cannot speak during operations

@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S.H.I.E.L.D. // Avengers Protocol: The Last Sanctuary</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bangers&family=Permanent+Marker&family=Press+Start+2P&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "./vendor/three/three.module.js", "three/addons/": "./vendor/three/addons/" } }</script>
+</head>
+<body class="mission">
+<div id="world"></div>
+<div id="halftone"></div>
+<div id="vignette"></div>
+
+<header id="hud">
+  <div class="logo"><span class="tagged">S.H.I.E.L.D.</span><b>THE LAST SANCTUARY</b></div>
+  <div id="modes">
+    <button data-mode="villain" class="mode-btn villain-btn">🦹 ATTACK MODE<small>be the villains</small></button>
+    <button data-mode="mission" class="mode-btn mission-btn on">🛡️ MISSION MODE<small>solve the crisis</small></button>
+    <button data-mode="zero" class="mode-btn zero-btn">⚡ ZERO HOUR<small>sanctuary collapse</small></button>
+  </div>
+  <div id="verses"></div>
+  <div id="clock"><span id="sky">☀️</span><div><b id="simtime">Day 1 06:00</b><small>tick <span id="tick">0</span> · 5 sim-min per tick</small></div></div>
+  <div id="simctl">
+    <button id="btn-pause" class="btn">❚❚</button>
+    <button id="btn-step" class="btn" title="one tick">+1</button>
+    <button id="btn-skip" class="btn" title="skip one hour (day to night)">⏩ 1h</button>
+    <label class="tog" title="random attacks"><input type="checkbox" id="tog-auto">auto-attacks</label>
+    <label class="tog" title="Fury approves every plan automatically"><input type="checkbox" id="tog-approve">Fury autopilot</label>
+    <button id="btn-scenario" class="btn hot">▶ Story mode</button>
+    <button id="btn-reset" class="btn ghost">Reset</button>
+    <select id="role" title="S.H.I.E.L.D. clearance">
+      <option value="fury-director-token">Nick Fury (Director)</option>
+      <option value="cap-field-token">Captain America (field)</option>
+      <option value="agent-analyst-token">Agent (read-only)</option>
+    </select>
+  </div>
+</header>
+
+<div id="verse-title"></div>
+<div id="armed" class="hidden"></div>
+
+<div id="mm-wrap"><div id="minimap"></div><div class="mm-ring"></div><div id="mm-label">NEXUS CITY</div><div class="mm-n">N</div></div>
+
+<section id="inspector" class="hidden"></section>
+<section id="herocam" class="hidden"></section>
+
+<aside id="panel">
+  <nav id="tabs"></nav>
+  <div id="tabbody"></div>
+</aside>
+
+<footer id="feed"></footer>
+<div id="jump" class="hidden"><div class="slices"></div><div class="jt"></div></div>
+<div id="toast"></div>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

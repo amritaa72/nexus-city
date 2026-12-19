@@ -1,0 +1,5 @@
+hero_id,hero_name,universe_id,latitude,longitude,capabilities,max_speed_kmh,availability,deployment_range_km,active_assignment_id,operational_restrictions
+1610-H1,Miles Morales (Spider-Man),EARTH-1610,40.67546,-74.003393,URBAN_RESCUE|CROWD_CONTROL|COMBAT,70,AVAILABLE,6.0,,Camouflage and venom strike; best in dense streets
+1610-H2,Ultimate Iron Man,EARTH-1610,40.681637,-73.98184,AERIAL|POWER_RESTORE|COMBAT,300,AVAILABLE,6.0,,Armour needs recharge after 2 missions
+1610-H3,Ultimate Thor,EARTH-1610,40.678285,-73.966791,AERIAL|HEAVY_RESCUE|COMBAT,250,AVAILABLE,6.0,,
+1610-H4,Jessica Drew (Spider-Woman),EARTH-1610,40.675095,-73.97994,URBAN_RESCUE|COMBAT,70,AVAILABLE,6.0,,

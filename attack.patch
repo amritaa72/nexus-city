@@ -1,0 +1,179 @@
+diff --git a/backend/app/main.py b/backend/app/main.py
+--- a/backend/app/main.py
++++ b/backend/app/main.py
+@@ -282,10 +282,19 @@ async def escape(uid: str, x: float, y: float, role=ANY):
+     from .routing.router import compare, costs_from
+     _check(uid)
+     us = mv.universes[uid]
+-    node = us.nearest_node(x + C.ANCHOR_E, y + C.ANCHOR_N)
+-    dist = costs_from(us, node)
++    import math
++    px, py = x + C.ANCHOR_E, y + C.ANCHOR_N
+     rooms = safe_shelters(us)
+-    options = sorted((dist[us.facilities[f]["node_id"]], f) for f in rooms if us.facilities[f]["node_id"] in dist)
++    # Inside a blast zone the nearest junction is often cut off: people first walk to the nearest
++    # junction that still has an open road out, then drive the threat-aware route from there.
++    near = sorted(us.node_xy, key=lambda n: math.hypot(us.node_xy[n][0] - px, us.node_xy[n][1] - py))[:60]
++    node, options, walk = None, [], 0.0
++    for n in near:
++        dist = costs_from(us, n)
++        options = sorted((dist[us.facilities[f]["node_id"]], f) for f in rooms if us.facilities[f]["node_id"] in dist)
++        if options:
++            node, walk = n, math.hypot(us.node_xy[n][0] - px, us.node_xy[n][1] - py)
++            break
+     if not options:
+         return {"ok": False, "why": "No safe shelter with free space is reachable from here. Portal evacuation needed."}
+     fid = options[0][1]
+@@ -293,7 +302,8 @@ async def escape(uid: str, x: float, y: float, role=ANY):
+     pack = lambda r: {"travel_min": r["travel_min"], "max_risk": r["max_risk"], "xy": S._lx(us, r["nodes"])}
+     return {"ok": True, "shelter": fid, "shelter_name": us.facilities[fid]["facility_name"], "free": rooms[fid],
+             "recommended": pack(c["recommended"]), "fastest": pack(c["fastest"]) if c["fastest"] else None,
+-            "same": c["same"], "why": c["why"], "alternatives": len(options)}
++            "same": c["same"], "why": c["why"], "alternatives": len(options), "walk_m": round(walk),
++            "start": S.L(*us.node_xy[node])}
+
+
+ @app.post("/api/ingest")
+diff --git a/frontend/js/city3d.js b/frontend/js/city3d.js
+--- a/frontend/js/city3d.js
++++ b/frontend/js/city3d.js
+@@ -508,6 +508,7 @@ export class City3D {
+     }
+     for (const c of this.dyn.hotspots?.children || []) c.scale.setScalar(1 + 0.12 * Math.sin(t * 4));
+     this.animateZero(t);
++    if (this.reticle?.visible) this.reticle.userData.ring.material.opacity = 0.6 + 0.4 * Math.sin(t * 8);
+     this.controls.update();
+     this.renderer.render(this.scene, this.camera);
+   }
+@@ -605,6 +606,29 @@ export class City3D {
+     }
+   }
+
++  /* -------------------------------------------- attack targeting reticle */
++  showReticle(p, radius, label) {
++    if (!this.reticle) {
++      const g = new THREE.Group();
++      const disc = new THREE.Mesh(new THREE.CircleGeometry(1, 64), new THREE.MeshBasicMaterial({ color: 0xff2e3e, transparent: true, opacity: 0.22, depthWrite: false }));
++      disc.rotation.x = -Math.PI / 2; disc.position.y = 6;
++      const ring = new THREE.Mesh(new THREE.RingGeometry(0.94, 1, 64), new THREE.MeshBasicMaterial({ color: 0xff2e3e, side: THREE.DoubleSide }));
++      ring.rotation.x = -Math.PI / 2; ring.position.y = 7;
++      const cross = new THREE.Group();
++      for (const a of [0, Math.PI / 2]) { const bar = new THREE.Mesh(new THREE.PlaneGeometry(2.3, 0.05), new THREE.MeshBasicMaterial({ color: 0xffd23f, side: THREE.DoubleSide })); bar.rotation.x = -Math.PI / 2; bar.rotation.z = a; bar.position.y = 8; cross.add(bar); }
++      g.add(disc, ring, cross); g.userData = { disc, ring, cross }; this.reticle = g; this.scene.add(g);
++    }
++    const g = this.reticle; g.visible = true;
++    g.position.copy(toV(p, 0));
++    for (const k of ["disc", "ring", "cross"]) g.userData[k].scale.setScalar(radius);
++    if (g.userData.labelText !== label) {
++      if (g.userData.label) g.remove(g.userData.label);
++      const sp = textSprite(label, { size: 44, color: "#fff", bg: "#ff2e3e", scale: 1.1 }); sp.position.y = 160; g.add(sp);
++      g.userData.label = sp; g.userData.labelText = label;
++    }
++  }
++  hideReticle() { if (this.reticle) this.reticle.visible = false; }
++
+   pick(ev) {
+     const r = this.renderer.domElement.getBoundingClientRect();
+     const ndc = new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1);
+diff --git a/frontend/js/main.js b/frontend/js/main.js
+--- a/frontend/js/main.js
++++ b/frontend/js/main.js
+@@ -110,29 +110,50 @@ function tabArsenal() {
+   const A = S.cfg.arsenal;
+   const card = ([k, a]) => `<div class="weapon ${esc(a.kind)} ${S.armed === k ? "armed" : ""}" data-weapon="${esc(k)}"><span class="k">${esc(a.kind)}</span>
+     <b>${esc(k.replaceAll("_", " "))}</b><div class="v">${esc(a.villain)}</div><div class="d">${esc(a.desc)}</div></div>`;
+-  $("#tabbody").innerHTML = `<h2>Choose your villain</h2>
++  const armedA = S.armed && A[S.armed];
++  const callout = armedA ? `<div class="result win"><b>🎯 ${esc(armedA.villain)} armed.</b> Move the mouse over the city: the red circle shows the blast area. Click to strike, or hit a district directly:
++      <div style="display:flex;flex-wrap:wrap;gap:5px;margin-top:6px">${S.scene.districts.map((d) => `<button class="btn small" data-hit="${esc(d.id)}">${esc(d.name)}</button>`).join("")}</div>
++      <button class="btn ghost small" id="disarm" style="margin-top:6px">Cancel (Esc)</button></div>` : "";
++  $("#tabbody").innerHTML = callout + `<h2>Choose your villain</h2>
+     <div class="note">Physical attacks hit the city. Cyber attacks hit S.H.I.E.L.D.'s data. Both are part of the same assault: a fake report or fake stock can hurt civilians as badly as a bomb. Pick one, then click a target in the city.</div>
+     <h2>💥 Physical</h2><div class="arsenal">${Object.entries(A).filter(([, a]) => a.kind === "PHYSICAL").map(card).join("")}</div>
+     <h2>🧬 Cyber</h2><div class="arsenal">${Object.entries(A).filter(([, a]) => a.kind === "CYBER").map(card).join("")}</div>`;
+   document.querySelectorAll("[data-weapon]").forEach((w) => w.addEventListener("click", () => arm(w.dataset.weapon)));
++  document.querySelectorAll("[data-hit]").forEach((b) => b.addEventListener("click", () => {
++    const d = S.scene.districts.find((x) => x.id === b.dataset.hit); const k = S.armed;
++    if (k === "HYDRA_STOCK" || k === "HYDRA_BEDS") {  // aim at the right kind of building in that district
++      const f = S.scene.facilities.find((x) => x.d === d.id && (k === "HYDRA_STOCK" ? x.type === "WAREHOUSE" : x.type === "HOSPITAL"));
++      return fire(k, f ? f.p : d.center);
++    }
++    fire(k, d.center);
++  }));
++  $("#disarm")?.addEventListener("click", () => { disarm(); renderPanel(); });
+ }
+ const NEEDS_TARGET = new Set(["PHYSICAL", "SKRULL_INFILTRATOR", "SKRULL_FORGERY", "HYDRA_STOCK", "HYDRA_BEDS", "MYSTERIO_SPOOF"]);
+ function arm(k) {
+   const a = S.cfg.arsenal[k];
+   if (a.kind === "CYBER" && !NEEDS_TARGET.has(k)) return fire(k, null);
+   S.armed = k; document.body.classList.add("armed");
+-  const hint = { HYDRA_STOCK: "click near a 📦 warehouse", HYDRA_BEDS: "click near a 🏥 hospital", MYSTERIO_SPOOF: "click a hero badge (or anywhere for the first hero)" }[k] || "click the target";
++  if (a.kind === "PHYSICAL") city.flyTo([1800, 1800], 3200, 1.0);  // pull back so the whole city is a target
++  const hint = { HYDRA_STOCK: "click near a 📦 warehouse", HYDRA_BEDS: "click near a 🏥 hospital", MYSTERIO_SPOOF: "click a hero badge (or anywhere for the first hero)" }[k] || "move over the city (red circle = blast area) and click, or pick a district in the panel";
+   $("#armed").textContent = `${a.villain.toUpperCase()} ARMED: ${hint} · Esc to cancel`; $("#armed").classList.remove("hidden");
+   renderPanel();
+ }
+-function disarm() { S.armed = null; document.body.classList.remove("armed"); $("#armed").classList.add("hidden"); }
++function disarm() { S.armed = null; document.body.classList.remove("armed"); $("#armed").classList.add("hidden"); city.hideReticle(); }
+ async function fire(k, p, heroId) {
+   disarm();
+   const r = await post("/api/attack", { universe_id: S.uid, key: k, x: p?.[0], y: p?.[1], hero_id: heroId });
+   S.attacks.unshift({ ...r, key: k, tick: S.st.tick });
+   const win = r.outcome === "ACCEPTED" && r.kind === "CYBER";
+   toast(`${r.villain}: ${r.outcome}${r.damage ? " | " + r.damage : ""}`);
+-  if (r.kind === "PHYSICAL" && p) city.flyTo(p, 1100, 0.75);
++  if (r.kind === "PHYSICAL" && p) {
++    city.flyTo(p, 1300, 0.75);
++    if (r.outcome === "ACCEPTED") {  // show the civilians' way out of the new danger zone
++      const e = await api(`/api/u/${S.uid}/escape?x=${p[0]}&y=${p[1]}`).catch(() => null);
++      S.attacks[0].escape = e;
++      if (e?.ok) { e.recommended.xy.unshift(p); if (e.fastest) e.fastest.xy.unshift(p); city.showRoutes(e.recommended, e.same ? null : e.fastest); }
++    }
++  }
+   S.tab = "log"; await refresh(true);
+   if (win) $("#tabbody").querySelector(".result")?.scrollIntoView();
+ }
+@@ -160,7 +181,8 @@ function tabLog() {
+       <div class="card .h"><b>${esc(r.villain)}</b> · ${esc(r.key)} · tick ${r.tick} · <span class="pill ${esc(r.outcome)}">${esc(r.outcome)}</span></div>
+       <div>${esc(r.reason || "")}${r.target ? " · " + esc(r.target) : ""}</div>
+       ${r.damage ? `<div class="unmet">DAMAGE: ${esc(r.damage)}</div>` : r.kind === "CYBER" ? `<div class="okc">No damage: trusted state unchanged = ${r.trusted_state_unchanged ? "YES" : "NO"}</div>` : ""}
+-      ${r.kind === "PHYSICAL" && r.evidence ? `<div class="note">Sensors confirmed it: ${r.evidence.sensors} anomalous sensors (max z ${r.evidence.max_z}).</div>` : ""}</div>`).join("") || `<div class="note">No attacks yet.</div>`}`;
++      ${r.kind === "PHYSICAL" && r.evidence ? `<div class="note">Sensors confirmed it: ${r.evidence.sensors} anomalous sensors (max z ${r.evidence.max_z}).</div>` : ""}
++      ${r.escape?.ok ? `<div class="okc">🛟 S.H.I.E.L.D. escape route from the blast to ${esc(r.escape.shelter_name)}${r.escape.walk_m > 30 ? ` (walk ${fmt(r.escape.walk_m)} m to the nearest open road first)` : ""}: 🟢 recommended ${r.escape.recommended.travel_min} min (peak threat ${r.escape.recommended.max_risk})${r.escape.same ? " = also the fastest" : ` vs 🔴 fastest ${r.escape.fastest.travel_min} min (peak threat ${r.escape.fastest.max_risk})`}. Drawn in the city.</div>` : r.escape ? `<div class="unmet">${esc(r.escape.why)}</div>` : ""}</div>`).join("") || `<div class="note">No attacks yet.</div>`}`;
+ }
+
+ /* ====================================================== MISSION MODE */
+@@ -451,7 +473,7 @@ async function showEscape(p) {
+   if (!r.ok) { $("#esc-out").innerHTML = `<div class="unmet">${esc(r.why)}</div>`; return; }
+   city.showRoutes(r.recommended, r.same ? null : r.fastest);
+   S.lastRoute = { rec: r.recommended, fast: r.same ? null : r.fastest, why: r.why };
+-  $("#esc-out").innerHTML = `<div class="card" style="--c:#3ddc97"><b>To ${esc(r.shelter_name)}</b> (${fmt(r.free)} free places)
++  $("#esc-out").innerHTML = `<div class="card" style="--c:#3ddc97"><b>To ${esc(r.shelter_name)}</b> (${fmt(r.free)} free places)${r.walk_m > 30 ? `<div class="s">Roads here are cut: walk ${fmt(r.walk_m)} m to the nearest open junction first.</div>` : ""}
+     <div>🟢 Recommended: ${r.recommended.travel_min} min, peak threat ${r.recommended.max_risk}</div>
+     ${r.same ? "" : `<div>🔴 Naive fastest: ${r.fastest.travel_min} min, peak threat ${r.fastest.max_risk}</div>`}<div class="s">${esc(r.why)}</div></div>`;
+ }
+@@ -486,7 +508,7 @@ function streetView(f) {
+ let downAt = null;
+ $("#world").addEventListener("pointerdown", (e) => (downAt = [e.clientX, e.clientY]));
+ $("#world").addEventListener("pointerup", async (e) => {
+-  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 5) return;
++  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 12) return;
+   const { obj, ground } = city.pick(e);
+   if (S.armed) {
+     const k = S.armed;
+@@ -503,6 +525,15 @@ $("#world").addEventListener("pointerup", async (e) => {
+   if (ground) inspectPoint(ground);
+ });
+ addEventListener("keydown", (e) => { if (e.key === "Escape") { disarm(); renderPanel(); } });
++// while a physical attack is armed, a red targeting circle (the real blast radius) follows the mouse
++$("#world").addEventListener("pointermove", (e) => {
++  const a = S.armed && S.cfg.arsenal[S.armed];
++  if (!a || a.kind !== "PHYSICAL") return;
++  const { ground } = city.pick(e);
++  if (!ground || !inPoly(ground, S.scene.boundary)) return city.hideReticle();
++  const d = districtAt(ground);
++  city.showReticle(ground, S.cfg.event_types[a.event_type].radius_km * 1000, `🎯 ${a.villain} → ${d ? d.name : "here"}`);
++});
+ setInterval(() => {
+   if (!city.data) return;
+   const cs = city.cameraState(); mini.setCamera(cs);
